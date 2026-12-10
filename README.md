@@ -1,81 +1,80 @@
-# CryptoX 🚀
-> A modern, real-time cryptocurrency tracking dashboard.
+# CryptoX
 
-[![Live Demo](https://img.shields.io/badge/Demo-Live-green?style=for-the-badge&logo=vercel)](https://crypto-x-kohl.vercel.app)
-[![React](https://img.shields.io/badge/React_19-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)]()
-[![Vite](https://img.shields.io/badge/Vite-B73BFE?style=for-the-badge&logo=vite&logoColor=FFD62E)]()
-[![TailwindCSS](https://img.shields.io/badge/Tailwind_v4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)]()
+CryptoX is a cryptocurrency market dashboard for viewing prices, comparing 24-hour changes, and exploring 10 days of price history. Market data comes from the CoinGecko Demo API.
 
-## 🌟 Features
+[Open the CryptoX demo](https://crypto-x-kohl.vercel.app/)
 
-- **Real-Time Data**: Live cryptocurrency prices, market caps, and 24h changes.
-- **Coin Details & Analytics**: Dedicated pages for each coin featuring interactive 10-day historical price charts.
-- **Multi-Currency Support**: Instantly switch pricing between USD, INR, and EUR.
-- **Search Capabilities**: Fast, client-side filtering to find specific coins.
-- **Fully Responsive**: Beautiful, mobile-first design that adapts seamlessly from small screens to large desktops.
+## What you can do
 
-## 💻 Tech Stack
+- **Browse the market.** The home page shows the top 10 coins by market cap, with price and 24-hour change. The desktop table also shows market cap.
+- **Search by coin name.** Search covers the top 100 coins fetched from CoinGecko and shows up to 10 matches.
+- **Switch currencies.** View prices, market statistics, and historical charts in USD, INR, or EUR. The app starts in USD.
+- **Explore a coin.** Select a coin to see its rank, current price, market cap, 24-hour high and low, and an interactive 10-day price chart. Use **Refresh** to request a fresh snapshot.
 
-- **Frontend**: React 19, Vite, React Router v7
-- **Styling**: Tailwind CSS v4
-- **Charts**: Recharts
-- **Backend/API**: Vercel Serverless Functions (`/api/*`)
-- **Deployment**: Vercel
+## Run locally
 
-## 🏗️ Architecture Note (Security)
+Use Node.js 22.12 or newer and npm. [Vite 7 compatibility](https://v7.vite.dev/guide/)
 
-To ensure the CoinGecko API key is **never exposed** to the client-side JavaScript bundle, all fetch calls are proxied through Vercel serverless functions (located in the `/api` directory). 
+1. Clone the repository and install the locked dependencies.
 
-The frontend requests data from local endpoints (e.g., `/api/coins`), and the Vercel serverless function injects the `COINGECKO_API_KEY` header server-side before securely communicating with the CoinGecko API.
-
-## 🚀 Setup Instructions
-
-1. **Clone the repository**:
    ```bash
-   git clone <your-repo-url>
+   git clone https://github.com/TanmayK-glitch/CryptoX.git
    cd CryptoX
+   npm ci
    ```
 
-2. **Install dependencies**:
+2. Create a CoinGecko Demo API key and add it to a `.env.local` file in the project root. [CoinGecko Demo API authentication](https://docs.coingecko.com/demo/reference/authentication)
+
+   ```dotenv
+   COINGECKO_API_KEY=your_demo_api_key
+   ```
+
+   Use the variable name exactly as shown to keep the key server-side. Git ignores `.env.local`.
+
+3. Start the frontend and Vercel Functions locally, then open the URL printed by the CLI. The `--local` flag lets you start without linking a Vercel project. [Vercel CLI documentation](https://vercel.com/docs/cli/dev#local)
+
    ```bash
-   npm install
+   npx vercel dev --local
    ```
 
-3. **Configure Environment Variables**:
-   Create a `.env` file in the root directory and add your CoinGecko API key. You can get a free demo key from [coingecko.com](https://www.coingecko.com/).
-   ```env
-   COINGECKO_API_KEY=your_api_key_here
-   ```
-   *(Note: Do **not** prefix the variable with `VITE_` to ensure it stays strictly server-side).*
+   Open the home page, select a coin, and switch currencies to check the market list, details, and chart.
 
-4. **Run Locally**:
-   Because the project relies on Vercel Serverless Functions for API proxying, a standard `npm run dev` (Vite dev server) will not work for fetching data. Instead, use the Vercel CLI:
-   ```bash
-   npx vercel dev
-   ```
-   Your app will be available at `http://localhost:3000`.
+### npm scripts
 
-## 📁 Folder Structure
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start Vite. The built-in proxy serves the market list and coin details, but its chart rewrite fails when the request includes query parameters. Use `npx vercel dev --local` for charts. |
+| `npm run build` | Build the frontend into `dist/`. |
+| `npm run preview` | Preview the built frontend with Vite. |
+| `npm run lint` | Run ESLint across the project. |
 
-```text
-CryptoX/
-├── api/                   # Vercel Serverless proxy functions
-│   ├── coins.js           # Market data proxy
-│   └── coin/
-│       ├── [id].js        # Single coin proxy
-│       └── [id]/chart.js  # Historical chart data proxy
-├── src/
-│   ├── Components/        # Reusable UI components (Navbar, LineChart, etc.)
-│   ├── Context/           # Global state (CoinContext)
-│   ├── Pages/             # Route components (Home, Coin)
-│   ├── utils/             # Helpers (logger, throttledFetch)
-│   ├── App.jsx            # Main application layout & router
-│   └── main.jsx           # React DOM entry point
-├── .env                   # Environment variables (ignored in git)
-├── package.json           # Dependencies and scripts
-└── vite.config.js         # Vite configuration
-```
+## How it works
 
-## ⚠️ Known Limitations
+React 19 and React Router 7 render the dashboard and coin pages. Vite builds the app, Tailwind CSS 4 handles styling, and Recharts renders price history.
 
-- **Rate Limits**: This project uses the free tier of the CoinGecko API, which is subject to strict rate limits (usually ~30 calls/minute). The app implements a global queue (`throttledFetch`) to enforce a minimum delay between requests and handles rate-limit retries automatically, but you may occasionally see rate-limit warnings if you navigate too rapidly.
+The browser calls same-origin `/api` endpoints. The Vercel Functions in `api/` forward those requests to CoinGecko and attach the Demo key using the `x-cg-demo-api-key` header. The key stays out of the browser bundle.
+
+| CryptoX endpoint | CoinGecko endpoint | Used for |
+| --- | --- | --- |
+| `GET /api/coins` | `/coins/markets` | Market list and search data |
+| `GET /api/coin/:id` | `/coins/{id}` | Coin details and market statistics |
+| `GET /api/coin/:id/chart` | `/coins/{id}/market_chart` | Historical prices in the selected currency |
+
+The app fetches snapshots on demand and reuses successful responses from an in-memory cache for up to 60 seconds. Client requests run through a shared queue that spaces them out and retries an HTTP 429 once. If CoinGecko still rate-limits a request, wait briefly before retrying.
+
+### Project layout
+
+| Path | Responsibility |
+| --- | --- |
+| [`api/`](api/) | Vercel Functions that proxy CoinGecko requests |
+| [`src/Pages/`](src/Pages/) | Dashboard at `/` and coin details at `/coin/:coinId` |
+| [`src/Components/`](src/Components/) | Navigation, footer, and price chart |
+| [`src/Context/CoinContext.jsx`](src/Context/CoinContext.jsx) | Selected currency and market list state |
+| [`src/utils/throttledFetch.js`](src/utils/throttledFetch.js) | Client request queue and retry logic |
+| [`vite.config.js`](vite.config.js) | Frontend build and Vite proxy configuration |
+
+## Deploy to Vercel
+
+Import the repository using the **Vite** framework preset. Add `COINGECKO_API_KEY` under **Settings → Environment Variables** for the environments you deploy to, then deploy. Vercel serves the frontend build and the functions in `api/`. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel environment variables](https://vercel.com/docs/environment-variables)
+
+The current demo returns a 404 on direct visits to coin URLs. Open the demo home page and select a coin from the list. To support direct visits and refreshes on a new deployment, add a rewrite from `/coin/:coinId` to `/index.html`. [Vercel rewrites](https://vercel.com/docs/routing/rewrites)
